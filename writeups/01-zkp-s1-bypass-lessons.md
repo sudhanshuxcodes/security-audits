@@ -1,5 +1,11 @@
 # ZKP Parameter Bypass via s=1 — Why It Was Marked Duplicate
 
+Date: Dec 2026
+
+Severity: High (if exploited) / Informational (as triaged)
+
+Status: Duplicate of s=n family, independently reproduced
+
 ## TL;DR
 I found that a ZKP verifier for commitment parameters only checked `gcd(s,n)==1` but never checked `s != 1`. Since `gcd(1,n)==1`, an attacker could send `s=1` and forge a valid proof without knowing the secret. It was marked Duplicate + Informational because a similar edge-case (`s=n`) was already reported.
 
@@ -69,6 +75,27 @@ In `verify()`, after deserialization, reject trivial values:
 if (is_one(s) || is_zero(s) || s >= n) fail;
 if (is_one(t) || is_zero(t) || t >= n) fail;
 // For DF: check every s[j] similarly
+
+## PoC - Reproduction
+
+```python
+# PoC: s=1 bypass
+n = 1234567  # example modulus
+s = 1
+t = 98765
+z_i = 42
+
+A_i = pow(t, z_i, n)
+
+# Verifier check:
+# if e_i == 0: check t^z_i == A_i -> PASS
+# if e_i == 1: check t^z_i == A_i * s = A_i * 1 -> PASS
+
+
+# Binding broken:
+# C = s^x * t^r = 1^x * t^r = t^r
+# commit(x=5) == commit(x=999) for same r
+```
 
 
 ## Takeaway
